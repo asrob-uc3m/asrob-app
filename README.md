@@ -1,16 +1,88 @@
-# React + Vite
+# asrob-app
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+## 1. Local Web Development
 
-Currently, two official plugins are available:
+```bash
+nvm use
+npm install
+npm run dev
+```
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Build and preview the production web bundle locally:
 
-## React Compiler
+```bash
+npm run build
+npm run preview
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
 
-## Expanding the Oxlint configuration
+## 2. Android (via Docker)
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+First, download or build the Docker image (only needed once or when `Dockerfile` changes)
+
+
+**Option A: Pull the pre-built image (Fastest)**
+
+The build environment is hosted privately on the GitHub Container Registry to save time.
+
+1. Create a [GitHub Personal Access Token (Classic)](https://github.com/settings/tokens) and check the `read:packages` scope.
+2. Log in to the registry (replace with your username and token):
+   ```bash
+   echo "YOUR_TOKEN" | docker login ghcr.io -u YOUR_USERNAME --password-stdin
+   ```
+3. Later on (when you run the compiler), Docker will automatically pull the image.
+
+**Option B: Build locally**
+
+1. Build the Docker compiler image:
+    ```bash
+    docker compose build
+    ```
+
+### 2.1. Android (via Docker): Debug
+
+Compile the debug APK (`android/app/build/outputs/apk/debug/app-debug.apk`):
+
+```bash
+docker compose up
+```
+
+Install the debug APK onto a USB-connected Android device:
+
+```bash
+docker compose run --rm android-builder adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+If fails, possibly you may locally (`sudo apt install android-tools-adb`):
+
+```bash
+adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+More useful debug commands: debug/view live Android device logs:
+
+```bash
+docker compose run --rm android-builder adb logcat | grep -i capacitor
+```
+
+Even more useful debug commands: Open an interactive shell inside the Android builder container:
+
+```bash
+docker compose run --rm android-builder bash
+```
+
+### 2.2. Android (via Docker): Release APK
+
+Or compile the release APK (`ls android/app/build/outputs/apk/release/app-release-*.apk`):
+
+```bash
+GRADLE_TASK=assembleRelease docker compose up
+```
+
+### 2.3. Android (via Docker): Play Store bundle
+
+Or compile the Play Store bundle (`ls android/app/build/outputs/bundle/release/app-release.aab`):
+
+```bash
+GRADLE_TASK=bundleRelease docker compose up
+```
