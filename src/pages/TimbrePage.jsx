@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ringTimbre } from '../services/ble';
 import './TimbrePage.css';
 
 const DAYS_OF_WEEK = [
@@ -38,11 +39,12 @@ export default function TimbrePage() {
 
   async function triggerBuzzer() {
     setIsSending(true);
-    setStatus({ text: 'Enviando solicitud...', state: 'sending' });
+    setStatus({ text: 'Iniciando Bluetooth...', state: 'sending' });
 
     try {
-      // TODO: Replace this mock delay with @capacitor-community/bluetooth-le write
-      await new Promise((resolve) => setTimeout(resolve, 600));
+      await ringTimbre((stepText) => {
+        setStatus({ text: stepText, state: 'sending' });
+      });
       setStatus({
         text: '¡El timbre ha sonado correctamente!',
         state: 'success',
