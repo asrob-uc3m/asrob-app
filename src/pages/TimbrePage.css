@@ -1,0 +1,92 @@
+.timbre-page {
+  min-height: 100dvh;
+  box-sizing: border-box;
+  font-family: Georgia, serif;
+  text-align: center;
+  margin: 0;
+  padding: calc(30px + env(safe-area-inset-top)) 15px calc(30px + env(safe-area-inset-bottom));
+  background-color: #1b4d96;
+  color: #111;
+}
+
+.timbre-card {
+  background-color: #ffffff;
+  max-width: 520px;
+  margin: 0 auto 22px auto;
+  padding: 28px 24px;
+  border-radius: 16px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+}
+
+.timbre-card:last-child {
+  margin-bottom: 0;
+}
+
+.timbre-card h1,
+.timbre-card h2 {
+  color: #d96b38;
+  font-weight: normal;
+  margin-top: 0;
+  margin-bottom: 18px;
+}
+
+.timbre-subtitle {
+  font-size: 16px;
+  margin-bottom: 22px;
+}
+
+.timbre-slot {
+  font-size: 16px;
+  font-weight: bold;
+  margin: 8px 0;
+}
+
+.timbre-button {
+  font-family: sans-serif;
+  padding: 16px 36px;
+  font-size: 18px;
+  font-weight: bold;
+  cursor: pointer;
+  background-color: #d96b38;
+  color: #ffffff;
+  border: none;
+  border-radius: 10px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.18);
+  transition: background-color 0.15s ease, transform 0.1s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.timbre-button:active:not(:disabled) {
+  background-color: #b85527;
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+.timbre-button:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.timbre-status {
+  margin-top: 20px;
+  font-size: 16px;
+  color: #111;
+}
+
+.timbre-status--sending {
+  color: #333;
+}
+
+.timbre-status--success {
+  color: green;
+}
+
+.timbre-status--error {
+  color: red;
+}
+
+.timbre-time {
+  margin-top: 12px;
+  font-size: 13px;
+  color: #666;
+}
