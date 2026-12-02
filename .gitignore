@@ -13,6 +13,10 @@ dist
 dist-ssr
 *.local
 
+# Tauri Rust build artifacts & generated schemas
+src-tauri/target/
+src-tauri/gen/
+
 # Capacitor Generated Web Assets & Configs inside Native Folders
 android/app/src/main/assets/public/
 android/app/src/main/assets/capacitor.config.json
