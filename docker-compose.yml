@@ -33,9 +33,16 @@ services:
         (./gradlew $${GRADLE_TASK} --build-cache --offline || ./gradlew $${GRADLE_TASK} --build-cache) &&
         ts=$$(date +'%Y-%m-%d_%H-%M') &&
         for type in debug release; do
-          src=\"app/build/outputs/apk/$$type/app-$$type.apk\";
-          if [ -f \"$$src\" ]; then
-            cp -f \"$$src\" \"app/build/outputs/apk/$$type/asrob-$$type-$$ts.apk\";
+          for variant in \"app-$$type.apk\" \"app-$$type-unsigned.apk\"; do
+            src=\"app/build/outputs/apk/$$type/$$variant\";
+            if [ -f \"$$src\" ]; then
+              ext=\"$${variant#app-}\";
+              cp -f \"$$src\" \"app/build/outputs/apk/$$type/asrob-$$ts-$$ext\";
+            fi;
+          done;
+          aab=\"app/build/outputs/bundle/$$type/app-$$type.aab\";
+          if [ -f \"$$aab\" ]; then
+            cp -f \"$$aab\" \"app/build/outputs/bundle/$$type/asrob-$$type-$$ts.aab\";
           fi;
         done &&
         chown -R $$(stat -c '%u:%g' /app) /app/dist /app/android/app/src/main/assets /app/android/app/build/outputs /app/android/capacitor-cordova-android-plugins
