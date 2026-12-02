@@ -7,6 +7,7 @@ services:
       - .:/app
       - gradle-cache:/root/.gradle
       - npm-cache:/root/.npm
+      - android-cache:/root/.android
       - /etc/localtime:/etc/localtime:ro
     network_mode: host
     privileged: true
@@ -51,3 +52,4 @@ services:
 volumes:
   gradle-cache:
   npm-cache:
+  android-cache:
