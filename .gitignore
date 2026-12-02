@@ -7,10 +7,32 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
+# Dependencies & Vite Build
 node_modules
 dist
 dist-ssr
 *.local
+
+# Capacitor Generated Web Assets & Configs inside Native Folders
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+ios/App/App/public/
+ios/App/App/capacitor.config.json
+
+# Mobile Build Artifacts & Caches
+android/app/build/
+android/.gradle/
+android/build/
+android/local.properties
+android/capacitor-cordova-android-plugins/
+android/keystore.properties
+ios/App/Pods/
+ios/App/build/
+*.apk
+*.aab
+*.ipa
+*.keystore
 
 # Editor directories and files
 .vscode/*
