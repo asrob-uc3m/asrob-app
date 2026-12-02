@@ -1,0 +1,46 @@
+# File: docker-compose.yml
+services:
+  android-builder:
+    build: .
+    container_name: asrob-android-builder
+    volumes:
+      - .:/app
+      - gradle-cache:/root/.gradle
+      - npm-cache:/root/.npm
+      - /etc/localtime:/etc/localtime:ro
+    network_mode: host
+    privileged: true
+    devices:
+      - /dev/bus/usb:/dev/bus/usb
+    environment:
+      - GRADLE_TASK=${GRADLE_TASK:-assembleDebug}
+    command: >
+      bash -c "
+        DIST_URL='https://services.gradle.org/distributions/gradle-8.14.3-all.zip' &&
+        DIST_HASH=$$(node -e \"const c=require('crypto'); console.log(BigInt('0x'+c.createHash('md5').update('$$DIST_URL').digest('hex')).toString(36));\") &&
+        DIST_DIR=\"/root/.gradle/wrapper/dists/gradle-8.14.3-all/$$DIST_HASH\" &&
+        if [ -z \"$$(ls -A $$DIST_DIR 2>/dev/null)\" ] && [ -f /opt/gradle-dist/gradle-8.14.3-all.zip ]; then
+          mkdir -p \"$$DIST_DIR\" &&
+          cp /opt/gradle-dist/gradle-8.14.3-all.zip \"$$DIST_DIR/\";
+        fi &&
+        npm run build &&
+        if [ ! -f android/capacitor.settings.gradle ] || [ ! -f android/capacitor-cordova-android-plugins/cordova.variables.gradle ]; then
+          npx cap sync android;
+        else
+          npx cap copy android;
+        fi &&
+        cd android &&
+        (./gradlew $${GRADLE_TASK} --build-cache --offline || ./gradlew $${GRADLE_TASK} --build-cache) &&
+        ts=$$(date +'%Y-%m-%d_%H-%M') &&
+        for type in debug release; do
+          src=\"app/build/outputs/apk/$$type/app-$$type.apk\";
+          if [ -f \"$$src\" ]; then
+            cp -f \"$$src\" \"app/build/outputs/apk/$$type/asrob-$$type-$$ts.apk\";
+          fi;
+        done &&
+        chown -R $$(stat -c '%u:%g' /app) /app/dist /app/android/app/src/main/assets /app/android/app/build/outputs /app/android/capacitor-cordova-android-plugins
+      "
+
+volumes:
+  gradle-cache:
+  npm-cache:
