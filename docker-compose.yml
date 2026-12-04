@@ -1,6 +1,7 @@
 # File: docker-compose.yml
 services:
   android-builder:
+    image: ghcr.io/asrob-uc3m/asrob-android-builder:latest
     build: .
     container_name: asrob-android-builder
     volumes:
