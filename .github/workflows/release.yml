@@ -1,0 +1,124 @@
+# File: .github/workflows/release.yml
+# Version: 1.0.0
+# Builds Android APK/AAB inside ghcr.io/asrob-uc3m/asrob-android-builder on version tags
+# (v*.*.*) or manual workflow dispatch, uploads workflow artifacts, and creates a draft
+# GitHub Release when triggered by a version tag.
+
+name: Build & Release Android App
+
+on:
+  workflow_dispatch:
+    inputs:
+      gradle_task:
+        description: 'Android Gradle task to run'
+        required: true
+        default: 'assembleRelease'
+        type: choice
+        options:
+          - assembleDebug
+          - assembleRelease
+          - bundleRelease
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write
+  packages: read
+
+jobs:
+  build-android:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout App Repo
+        uses: actions/checkout@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pull Android Builder Image
+        run: docker pull ghcr.io/asrob-uc3m/asrob-android-builder:latest
+
+      - name: Cache npm and Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.npm
+            ~/.gradle
+          key: android-build-${{ runner.os }}-${{ hashFiles('package-lock.json', 'android/gradle.properties', 'android/build.gradle', 'android/app/build.gradle') }}
+          restore-keys: |
+            android-build-${{ runner.os }}-
+
+      - name: Build Android Package in Builder Container
+        env:
+          GRADLE_TASK: ${{ inputs.gradle_task || 'assembleRelease' }}
+        run: |
+          mkdir -p "${HOME}/.gradle" "${HOME}/.npm"
+          docker run --rm \
+            -v "${{ github.workspace }}:/app" \
+            -v "${HOME}/.gradle:/root/.gradle" \
+            -v "${HOME}/.npm:/root/.npm" \
+            -e GRADLE_TASK \
+            -w /app \
+            ghcr.io/asrob-uc3m/asrob-android-builder:latest \
+            bash -lc '
+              set -e
+              DIST_URL="https://services.gradle.org/distributions/gradle-8.14.3-all.zip"
+              DIST_HASH=$(node -e "const c=require(\"crypto\"); console.log(BigInt(\"0x\"+c.createHash(\"md5\").update(\"https://services.gradle.org/distributions/gradle-8.14.3-all.zip\").digest(\"hex\")).toString(36));")
+              DIST_DIR="/root/.gradle/wrapper/dists/gradle-8.14.3-all/$DIST_HASH"
+              if [ -z "$(ls -A "$DIST_DIR" 2>/dev/null)" ] && [ -f /opt/gradle-dist/gradle-8.14.3-all.zip ]; then
+                mkdir -p "$DIST_DIR"
+                cp /opt/gradle-dist/gradle-8.14.3-all.zip "$DIST_DIR/"
+              fi
+              npm ci
+              npm run build
+              npx cap sync android
+              cd android
+              (./gradlew "$GRADLE_TASK" --build-cache --offline || ./gradlew "$GRADLE_TASK" --build-cache)
+            '
+          sudo chown -R "$(id -u):$(id -g)" "${HOME}/.gradle" "${HOME}/.npm" "${{ github.workspace }}"
+
+      - name: Stage Build Artifacts
+        shell: bash
+        run: |
+          mkdir -p artifacts
+          RAW_TAG="${GITHUB_REF_NAME:-dev}"
+          VERSION="${RAW_TAG#v}"
+
+          if [ -f "android/app/build/outputs/apk/debug/app-debug.apk" ]; then
+            cp -v "android/app/build/outputs/apk/debug/app-debug.apk" "artifacts/asrob-app_${VERSION}_debug.apk"
+          fi
+          if [ -f "android/app/build/outputs/apk/release/app-release.apk" ]; then
+            cp -v "android/app/build/outputs/apk/release/app-release.apk" "artifacts/asrob-app_${VERSION}_release.apk"
+          fi
+          if [ -f "android/app/build/outputs/apk/release/app-release-unsigned.apk" ]; then
+            cp -v "android/app/build/outputs/apk/release/app-release-unsigned.apk" "artifacts/asrob-app_${VERSION}_release-unsigned.apk"
+          fi
+          if [ -f "android/app/build/outputs/bundle/release/app-release.aab" ]; then
+            cp -v "android/app/build/outputs/bundle/release/app-release.aab" "artifacts/asrob-app_${VERSION}_release.aab"
+          fi
+          ls -lh artifacts/
+
+      - name: Upload Workflow Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-build-${{ github.ref_name }}
+          path: artifacts/*
+          if-no-files-found: error
+
+      - name: Create Draft GitHub Release on Tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: "ASROB App ${{ github.ref_name }}"
+          body: "Instalador Android (.apk) para ASROB Timbre."
+          files: artifacts/*
+          draft: true
