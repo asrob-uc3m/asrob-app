@@ -1,18 +1,17 @@
 #!/usr/bin/env node
 /**
  * @file scripts/build-icons.mjs
- * @version 1.0.0
+ * @version 1.0.1
  * Generates Web (public/favicon.svg), Google Play 512x512 icon (public/playstore-icon-512.png),
  * Android (mipmap-*), iOS (AppIcon), and Tauri Desktop (src-tauri/icons/*) icons from asrob-logo.svg.
  * Replaces any full-canvas background rect with #ffffff, keeps artwork centered, and defaults to zoom=1.0.
  */
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-export const __version__ = '1.0.0';
+export const __version__ = '1.0.1';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -116,7 +115,6 @@ function buildPaddedSvg(
     .replace(/<metadata[\s\S]*?<\/metadata>/gi, '')
     .replace(/\s+(?:sodipodi|inkscape):[a-zA-Z0-9_-]+="[^"]*"/gi, '');
 
-  // Remove the original full-bleed blue background rect so scaling doesn't leave a blue box
   inner = stripFullCanvasBackgroundRect(inner, vbW, vbH);
 
   const resolvedAnchorX = anchorX ?? vbX + vbW / 2;
@@ -152,7 +150,8 @@ function hasCommand(cmd) {
 
 async function renderSvgToPng(svgString, outPngPath, sizePx) {
   fs.mkdirSync(path.dirname(outPngPath), { recursive: true });
-  const tmpSvg = path.join(os.tmpdir(), `asrob-icon-${process.pid}.svg`);
+  // Write temp SVG inside ROOT_DIR so Snap-confined tools share the same filesystem view
+  const tmpSvg = path.join(ROOT_DIR, `.tmp-asrob-icon-${process.pid}.svg`);
   fs.writeFileSync(tmpSvg, svgString, 'utf8');
 
   try {
@@ -318,18 +317,24 @@ async function main() {
   // 4. Tauri Desktop icons (if src-tauri/ exists)
   const tauriDir = path.join(ROOT_DIR, 'src-tauri');
   if (fs.existsSync(tauriDir)) {
-    const masterPng = path.join(os.tmpdir(), `asrob-master-1024-${process.pid}.png`);
+    const masterPngName = `.tmp-asrob-master-1024-${process.pid}.png`;
+    const masterPng = path.join(ROOT_DIR, masterPngName);
     await renderSvgToPng(legacySquareSvg, masterPng, 1024);
-    const npxCmd = process.platform === 'win32' ? 'npx.cmd' : 'npx';
-    const res = spawnSync(npxCmd, ['tauri', 'icon', masterPng], {
-      cwd: ROOT_DIR,
-      stdio: 'inherit',
-    });
-    if (fs.existsSync(masterPng)) {
-      fs.unlinkSync(masterPng);
-    }
-    if (res.status === 0) {
+
+    try {
+      const npxCmd = process.platform === 'win32' ? 'npx.cmd' : 'npx';
+      const res = spawnSync(npxCmd, ['tauri', 'icon', masterPngName], {
+        cwd: ROOT_DIR,
+        stdio: 'inherit',
+      });
+      if (res.status !== 0) {
+        throw new Error(`'npx tauri icon' exited with status ${res.status}`);
+      }
       console.log(`✅ Generated Tauri desktop icons (.ico, .icns, .png) in src-tauri/icons/`);
+    } finally {
+      if (fs.existsSync(masterPng)) {
+        fs.unlinkSync(masterPng);
+      }
     }
   }
 
