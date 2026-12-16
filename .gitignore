@@ -38,6 +38,9 @@ ios/App/build/
 *.ipa
 *.keystore
 
+# Poster
+poster/*
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

@@ -11,7 +11,8 @@
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "icon:build": "node scripts/build-icons.mjs"
+    "icon:build": "node scripts/build-icons.mjs",
+    "poster:build": "node scripts/build-poster.mjs"
   },
   "dependencies": {
     "@capacitor-community/bluetooth-le": "^8.4.0",
