@@ -9,14 +9,53 @@ export const TIME_CHAR_UUID = '19b10003-e8f2-537e-4f6c-d104768a1214';
 
 let initialized = false;
 
-async function ensureBleReady() {
+async function ensureBleReady(onProgress) {
   if (!Capacitor.isNativePlatform()) {
     throw new Error('Bluetooth solo está disponible en la app móvil.');
   }
+
+  // 1. Inicializar BLE y pedir permisos en tiempo de ejecución (Android 12+)
   if (!initialized) {
-    await BleClient.initialize({ androidNeverForLocation: true });
-    initialized = true;
+    try {
+      await BleClient.initialize({ androidNeverForLocation: true });
+      initialized = true;
+    } catch {
+      throw new Error(
+        'Concede permisos de Bluetooth a la app para poder usar el timbre.'
+      );
+    }
   }
+
+  // 2. Comprobar si el adaptador Bluetooth está encendido
+  const isEnabled = await BleClient.isEnabled();
+  if (isEnabled) {
+    return;
+  }
+
+  // 3. Si está apagado, pedir permiso al usuario para encenderlo (Android)
+  if (Capacitor.getPlatform() === 'android') {
+    onProgress?.('Solicitando activar Bluetooth...');
+    try {
+      await BleClient.requestEnable();
+    } catch {
+      throw new Error(
+        'Permiso denegado: es necesario activar el Bluetooth para continuar.'
+      );
+    }
+
+    const enabledAfterPrompt = await BleClient.isEnabled();
+    if (!enabledAfterPrompt) {
+      throw new Error(
+        'El Bluetooth sigue desactivado. Actívalo para continuar.'
+      );
+    }
+    return;
+  }
+
+  // En iOS no existe diálogo del sistema para encender Bluetooth desde la app
+  throw new Error(
+    'El Bluetooth está desactivado. Actívalo en los ajustes del dispositivo.'
+  );
 }
 
 async function selectTimbreDevice(onProgress) {
@@ -52,7 +91,7 @@ async function readArduinoTimeFromDevice(deviceId) {
 }
 
 export async function ringTimbre(onProgress) {
-  await ensureBleReady();
+  await ensureBleReady(onProgress);
   const device = await selectTimbreDevice(onProgress);
 
   onProgress?.(`Conectando a ${device.name || TIMBRE_DEVICE_PREFIX}...`);
@@ -93,7 +132,7 @@ export async function ringTimbre(onProgress) {
 }
 
 export async function fetchArduinoTime(onProgress) {
-  await ensureBleReady();
+  await ensureBleReady(onProgress);
   const device = await selectTimbreDevice(onProgress);
 
   onProgress?.(`Leyendo hora de ${device.name || TIMBRE_DEVICE_PREFIX}...`);
