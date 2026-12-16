@@ -271,7 +271,7 @@ function buildPosterSvg({
         fill="${HEADING_COLOR}" text-anchor="middle">Timbre</text>
   <text x="${centerX}" y="${card2Y + 242}"
         font-family="${FONT_FAMILY}" font-size="52" font-weight="bold"
-        fill="${BODY_COLOR}" text-anchor="middle">Descarga nuestra app bluetooth</text>
+        fill="${BODY_COLOR}" text-anchor="middle">Descarga nuestra app bluetooth (Android)</text>
 
   <rect x="${qrBoxX}" y="${card2QrBoxY}" width="${qrBoxSize}" height="${qrBoxSize}" rx="32" ry="32"
         fill="#ffffff" stroke="${QR_BORDER_COLOR}" stroke-width="5" />
